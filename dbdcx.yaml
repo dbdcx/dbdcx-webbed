@@ -1,0 +1,548 @@
+name: webbed
+title: XML and HTML
+description: >
+  Reads XML and HTML into tables and queries them with XPath, a port of the DuckDB community extension webbed. Table
+  functions read documents from files or texts into rows, with columns and types inferred from their elements. Scalar
+  functions check, extract, convert and escape XML and HTML. Files are external sources: the database reads them with
+  its own credentials.
+version: 0.0.1
+logo:
+  light_theme: logo.svg
+  dark_theme: logo-dark.svg
+
+functions:
+  - name: read_xml
+    kind: table
+    description: >
+      The records of XML files as rows: read_xml(source, record_element, root_element, all_varchar, attr_mode,
+      attr_prefix, force_list, ignore_errors, filename). By default the records are the children of the root element,
+      and their attributes and child elements the columns, with types inferred from all values. Nested elements are
+      JSON.
+    parameters:
+      - name: source
+        kind: external_source
+      - name: record_element
+        type: varchar
+        optional: true
+      - name: root_element
+        type: varchar
+        optional: true
+      - name: all_varchar
+        type: bool
+        optional: true
+      - name: attr_mode
+        type: varchar
+        optional: true
+      - name: attr_prefix
+        type: varchar
+        optional: true
+      - name: force_list
+        type: {name: array, element: varchar}
+        optional: true
+      - name: ignore_errors
+        type: bool
+        optional: true
+      - name: filename
+        type: bool
+        optional: true
+
+  - name: read_html
+    kind: table
+    description: >
+      The records of HTML files as rows, like read_xml: read_html(source, record_element, ...). The document is the one
+      a browser builds, with html, head and body.
+    parameters:
+      - name: source
+        kind: external_source
+      - name: record_element
+        type: varchar
+        optional: true
+      - name: root_element
+        type: varchar
+        optional: true
+      - name: all_varchar
+        type: bool
+        optional: true
+      - name: attr_mode
+        type: varchar
+        optional: true
+      - name: attr_prefix
+        type: varchar
+        optional: true
+      - name: force_list
+        type: {name: array, element: varchar}
+        optional: true
+      - name: ignore_errors
+        type: bool
+        optional: true
+      - name: filename
+        type: bool
+        optional: true
+
+  - name: parse_xml
+    kind: table
+    description: >
+      The records of an XML text as rows, like read_xml: parse_xml(xml, record_element, root_element, all_varchar,
+      attr_mode, attr_prefix, force_list, ignore_errors).
+    parameters:
+      - name: xml
+        type: varchar
+      - name: record_element
+        type: varchar
+        optional: true
+      - name: root_element
+        type: varchar
+        optional: true
+      - name: all_varchar
+        type: bool
+        optional: true
+      - name: attr_mode
+        type: varchar
+        optional: true
+      - name: attr_prefix
+        type: varchar
+        optional: true
+      - name: force_list
+        type: {name: array, element: varchar}
+        optional: true
+      - name: ignore_errors
+        type: bool
+        optional: true
+
+  - name: parse_html
+    kind: table
+    description: >
+      The records of an HTML text as rows, like read_html: parse_html(html, record_element, ...).
+    parameters:
+      - name: html
+        type: varchar
+      - name: record_element
+        type: varchar
+        optional: true
+      - name: root_element
+        type: varchar
+        optional: true
+      - name: all_varchar
+        type: bool
+        optional: true
+      - name: attr_mode
+        type: varchar
+        optional: true
+      - name: attr_prefix
+        type: varchar
+        optional: true
+      - name: force_list
+        type: {name: array, element: varchar}
+        optional: true
+      - name: ignore_errors
+        type: bool
+        optional: true
+
+  - name: read_xml_objects
+    kind: table
+    description: >
+      A row per well-formed XML file, with its text in the column xml: read_xml_objects(source, ignore_errors,
+      filename).
+    parameters:
+      - name: source
+        kind: external_source
+      - name: ignore_errors
+        type: bool
+        optional: true
+      - name: filename
+        type: bool
+        optional: true
+
+  - name: read_html_objects
+    kind: table
+    description: >
+      A row per HTML file, with its text in the column html: read_html_objects(source, ignore_errors, filename).
+    parameters:
+      - name: source
+        kind: external_source
+      - name: ignore_errors
+        type: bool
+        optional: true
+      - name: filename
+        type: bool
+        optional: true
+
+  - name: parse_xml_objects
+    kind: table
+    description: >
+      The XML text as a row, in the column xml; an error if it is not well-formed, or no row with ignore_errors.
+    parameters:
+      - name: xml
+        type: varchar
+      - name: ignore_errors
+        type: bool
+        optional: true
+
+  - name: parse_html_objects
+    kind: table
+    description: >
+      The HTML text as a row, in the column html.
+    parameters:
+      - name: html
+        type: varchar
+      - name: ignore_errors
+        type: bool
+        optional: true
+
+  - name: html_extract_tables
+    kind: table
+    description: >
+      A row per row of the tables of an HTML text: table_index, row_index and the cells as columns. The headers are row
+      0 of their table.
+    parameters:
+      - name: html
+        type: varchar
+
+  - name: xml_valid
+    kind: scalar
+    description: >
+      Whether a text is a well-formed XML document.
+    parameters:
+      - name: xml
+        type: varchar
+    returns: bool
+
+  - name: xml_well_formed
+    kind: scalar
+    description: >
+      Whether a text is a well-formed XML document, like xml_valid.
+    parameters:
+      - name: xml
+        type: varchar
+    returns: bool
+
+  - name: xml_extract_text
+    kind: scalar
+    description: >
+      The text of every node that an XPath expression selects, or its one value for an expression like count(//item).
+      Namespaces: 'auto', 'strict', 'ignore' or a JSON object of prefixes and URIs.
+    parameters:
+      - name: xml
+        type: varchar
+      - name: xpath
+        type: varchar
+      - name: namespaces
+        type: varchar
+        optional: true
+    returns: {name: array, element: varchar}
+
+  - name: xml_extract_all_text
+    kind: scalar
+    description: >
+      All text of an XML document.
+    parameters:
+      - name: xml
+        type: varchar
+    returns: varchar
+
+  - name: xml_extract_elements
+    kind: scalar
+    description: >
+      The nodes that an XPath expression selects, as XML.
+    parameters:
+      - name: xml
+        type: varchar
+      - name: xpath
+        type: varchar
+      - name: namespaces
+        type: varchar
+        optional: true
+    returns: {name: array, element: varchar}
+
+  - name: xml_extract_elements_string
+    kind: scalar
+    description: >
+      The nodes that an XPath expression selects, as XML, one per line.
+    parameters:
+      - name: xml
+        type: varchar
+      - name: xpath
+        type: varchar
+      - name: namespaces
+        type: varchar
+        optional: true
+    returns: varchar
+
+  - name: xml_extract_attributes
+    kind: scalar
+    description: >
+      The attributes of the elements that an XPath expression selects, as a JSON array of objects with element_name,
+      element_path, attribute_name, attribute_value and line_number.
+    parameters:
+      - name: xml
+        type: varchar
+      - name: xpath
+        type: varchar
+      - name: namespaces
+        type: varchar
+        optional: true
+    returns: json
+
+  - name: xml_extract_text_each
+    kind: scalar
+    description: >
+      For each node of a context expression, the first text or the value of a relative expression; NULL where it selects
+      nothing.
+    parameters:
+      - name: xml
+        type: varchar
+      - name: context_xpath
+        type: varchar
+      - name: relative_xpath
+        type: varchar
+    returns: {name: array, element: varchar}
+
+  - name: xml_extract_comments
+    kind: scalar
+    description: >
+      The comments of an XML document, as a JSON array of objects with content and line_number.
+    parameters:
+      - name: xml
+        type: varchar
+    returns: json
+
+  - name: xml_extract_cdata
+    kind: scalar
+    description: >
+      The CDATA sections of an XML document, as a JSON array of objects with content and line_number.
+    parameters:
+      - name: xml
+        type: varchar
+    returns: json
+
+  - name: xml_wrap_fragment
+    kind: scalar
+    description: >
+      A fragment of XML in an element: xml_wrap_fragment(fragment, root_tag).
+    parameters:
+      - name: fragment
+        type: varchar
+      - name: root_tag
+        type: varchar
+    returns: varchar
+
+  - name: xml_pretty_print
+    kind: scalar
+    description: >
+      An XML document indented by two spaces. A text that is not XML stays as it is.
+    parameters:
+      - name: xml
+        type: varchar
+    returns: varchar
+
+  - name: xml_minify
+    kind: scalar
+    description: >
+      An XML document without whitespace between elements. A text that is not XML stays as it is.
+    parameters:
+      - name: xml
+        type: varchar
+    returns: varchar
+
+  - name: xml_stats
+    kind: scalar
+    description: >
+      Counts of an XML document, as a JSON object with element_count, attribute_count, max_depth, size_bytes and
+      namespace_count.
+    parameters:
+      - name: xml
+        type: varchar
+    returns: json
+
+  - name: xml_namespaces
+    kind: scalar
+    description: >
+      The prefixes of an XML document and their namespaces, as a JSON object. The default namespace has the prefix "".
+    parameters:
+      - name: xml
+        type: varchar
+    returns: json
+
+  - name: xml_common_namespaces
+    kind: scalar
+    description: >
+      Well-known prefixes and their namespaces, as a JSON object.
+    parameters: []
+    returns: json
+
+  - name: xml_lookup_namespace
+    kind: scalar
+    description: >
+      The namespace of a well-known prefix, e.g. gml; NULL for others.
+    parameters:
+      - name: prefix
+        type: varchar
+    returns: varchar
+
+  - name: xml_to_json
+    kind: scalar
+    description: >
+      An XML document as JSON: xml_to_json(xml, force_list, attr_prefix, text_key, namespaces, xmlns_key,
+      empty_elements). Attributes are '@name', text is '#text', repeated elements are arrays.
+    parameters:
+      - name: xml
+        type: varchar
+      - name: force_list
+        type: {name: array, element: varchar}
+        optional: true
+      - name: attr_prefix
+        type: varchar
+        optional: true
+      - name: text_key
+        type: varchar
+        optional: true
+      - name: namespaces
+        type: varchar
+        optional: true
+      - name: xmlns_key
+        type: varchar
+        optional: true
+      - name: empty_elements
+        type: varchar
+        optional: true
+    returns: json
+
+  - name: json_to_xml
+    kind: scalar
+    description: >
+      JSON as an XML document.
+    parameters:
+      - name: json
+        type: varchar
+    returns: varchar
+
+  - name: to_xml
+    kind: scalar
+    description: >
+      A text as an XML document, in an element named node_name, 'xml' by default. XML stays as it is.
+    parameters:
+      - name: value
+        type: varchar
+      - name: node_name
+        type: varchar
+        optional: true
+    returns: varchar
+
+  - name: xml
+    kind: scalar
+    description: >
+      A text as an XML document, like to_xml.
+    parameters:
+      - name: value
+        type: varchar
+    returns: varchar
+
+  - name: parse_html
+    kind: scalar
+    description: >
+      An HTML text as the document that a browser builds, without whitespace between elements.
+    parameters:
+      - name: html
+        type: varchar
+    returns: varchar
+
+  - name: html_extract_text
+    kind: scalar
+    description: >
+      The text of every node that an XPath expression selects in an HTML document; without an expression, all text of
+      the document as one item.
+    parameters:
+      - name: html
+        type: varchar
+      - name: xpath
+        type: varchar
+        optional: true
+    returns: {name: array, element: varchar}
+
+  - name: html_extract_links
+    kind: scalar
+    description: >
+      The links of an HTML document, as a JSON array of objects with text, href, title and line_number.
+    parameters:
+      - name: html
+        type: varchar
+    returns: json
+
+  - name: html_extract_images
+    kind: scalar
+    description: >
+      The images of an HTML document, as a JSON array of objects with alt, src, title, width, height and line_number.
+    parameters:
+      - name: html
+        type: varchar
+    returns: json
+
+  - name: html_extract_table_rows
+    kind: scalar
+    description: >
+      The cells of the tables of an HTML document, as a JSON array of objects with table_index, row_type, row_index,
+      column_index, cell_value, line_number, num_columns and num_rows.
+    parameters:
+      - name: html
+        type: varchar
+    returns: json
+
+  - name: html_extract_tables_json
+    kind: scalar
+    description: >
+      The tables of an HTML document, as a JSON array of objects with their headers, rows, records and metadata.
+    parameters:
+      - name: html
+        type: varchar
+    returns: json
+
+  - name: html_escape
+    kind: scalar
+    description: >
+      Text escaped for HTML: &, <, >, " and carriage returns.
+    parameters:
+      - name: text
+        type: varchar
+    returns: varchar
+
+  - name: html_unescape
+    kind: scalar
+    description: >
+      The character references of HTML decoded, e.g. &eacute; to é.
+    parameters:
+      - name: text
+        type: varchar
+    returns: varchar
+
+examples:
+  - title: Read the items of an RSS feed
+    description: >
+      Reads the items of a feed on S3 as rows, with a column per child element.
+    function: read_xml
+    statements:
+      - |
+        SELECT title, link, pubDate
+        FROM read_xml(s3_location('s3://bucket/feed.xml'), 'item')
+
+  - title: Query XML with XPath
+    description: Extracts the titles of the books of a catalog, and counts them.
+    function: xml_extract_text
+    statements:
+      - |
+        SELECT xml_extract_text(xml, '//book/title') AS titles,
+               xml_extract_text(xml, 'count(//book)')[1] AS books
+        FROM (VALUES ('<catalog><book><title>SQL</title></book><book><title>XML</title></book></catalog>')) AS t(xml)
+
+  - title: Read the tables of a web page
+    description: Returns the rows of the tables of an HTML text, with their cells as a list.
+    function: html_extract_tables
+    statements:
+      - |
+        SELECT *
+        FROM html_extract_tables('<table><tr><th>Name</th><th>Age</th></tr><tr><td>Ann</td><td>30</td></tr></table>')
+
+  - title: Convert XML to JSON
+    description: Converts a document to JSON, with attributes as @name and text as #text.
+    function: xml_to_json
+    statements:
+      - SELECT xml_to_json('<person id="1"><name>Ann</name></person>')
