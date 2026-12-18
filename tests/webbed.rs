@@ -20,10 +20,6 @@ fn text(value: &str) -> Argument {
     Argument::Text(value.to_owned())
 }
 
-fn null() -> Argument {
-    Argument::Constant(Arc::new(StringArray::from(vec![None::<&str>])))
-}
-
 fn list(values: &[&str]) -> Argument {
     let values = StringArray::from(values.to_vec());
     let field = Arc::new(Field::new("element", DataType::Utf8, true));
@@ -339,7 +335,10 @@ fn xml_extract_text_returns_every_match() {
         some(&[]),
         "a document that is not XML has no matches"
     );
-    assert_eq!(scalar("xml_extract_text", "<r><a>x</a></r>", vec![null()]), "NULL");
+    assert_eq!(
+        scalar("xml_extract_text", "<r><a>x</a></r>", vec![Argument::Null]),
+        "NULL"
+    );
 }
 
 #[test]
@@ -605,14 +604,18 @@ fn xml_converts_to_json_as_upstream() {
         text("_"),
         text("$"),
         text("keep"),
-        null(),
+        Argument::Null,
         text("null"),
     ];
     assert_eq!(
         scalar("xml_to_json", "<r xmlns:a=\"urn:a\"><item>1</item><a:x/></r>", options),
         r#"{"r":{"a:x":null,"item":[{"$":"1"}]}}"#
     );
-    let error = scalar_error("xml_to_json", "<r/>", vec![null(), null(), null(), text("wrong")]);
+    let error = scalar_error(
+        "xml_to_json",
+        "<r/>",
+        vec![Argument::Null, Argument::Null, Argument::Null, text("wrong")],
+    );
     assert!(error.contains("namespaces"), "{error}");
 }
 
@@ -834,11 +837,15 @@ fn parse_xml_infers_columns() {
     let error = table("parse_xml", vec![text("not valid xml")]).unwrap_err();
     assert!(error.contains("Invalid XML"), "{error}");
     let mut ignored = vec![text("invalid")];
-    ignored.extend((0..6).map(|_| null()));
+    ignored.extend((0..6).map(|_| Argument::Null));
     ignored.push(Argument::Boolean(true));
     assert_eq!(table("parse_xml", ignored).unwrap().row_count().unwrap(), 0);
     let document = text("<data><item><num>123</num><text>hello</text></item></data>");
-    let output = table("parse_xml", vec![document, null(), null(), Argument::Boolean(true)]).unwrap();
+    let output = table(
+        "parse_xml",
+        vec![document, Argument::Null, Argument::Null, Argument::Boolean(true)],
+    )
+    .unwrap();
     assert_eq!(types(&output), ["num VARCHAR", "text VARCHAR"]);
     assert_eq!(rows(&output), ["123\thello"]);
     let error = table("parse_xml", vec![text("<r><a/></r>"), text("missing")]).unwrap_err();
@@ -894,7 +901,7 @@ fn read_xml_selects_records() {
     assert_eq!(count("//item"), 3);
     assert_eq!(count("/rss/channel/item"), 3);
     assert_eq!(count("//item[guid = 'article-2']"), 1);
-    let output = table("read_xml", vec![feed(), null(), text("rss")]).unwrap();
+    let output = table("read_xml", vec![feed(), Argument::Null, text("rss")]).unwrap();
     assert_eq!(
         types(&output),
         ["title VARCHAR", "link VARCHAR", "item JSON"],
@@ -924,17 +931,31 @@ fn read_xml_makes_nested_elements_json() {
         rows(&output)[0],
         r##"Widget	{"currency":"USD","#text":"19.99"}	{"unit":"items","#text":"42"}"##
     );
-    let discard = table("read_xml", vec![products(), null(), null(), null(), text("discard")]).unwrap();
+    let discard = table(
+        "read_xml",
+        vec![
+            products(),
+            Argument::Null,
+            Argument::Null,
+            Argument::Null,
+            text("discard"),
+        ],
+    )
+    .unwrap();
     assert_eq!(types(&discard), ["name VARCHAR", "price DOUBLE", "count INTEGER"]);
     let simple = Argument::Files(vec![file("simple.xml", SIMPLE)]);
-    let prefixed = table("read_xml", vec![simple, null(), null(), null(), text("prefixed")]).unwrap();
+    let prefixed = table(
+        "read_xml",
+        vec![simple, Argument::Null, Argument::Null, Argument::Null, text("prefixed")],
+    )
+    .unwrap();
     assert_eq!(types(&prefixed)[..2], ["@id VARCHAR", "@available VARCHAR"]);
     let repeated = "<orders><order><item>A</item><item>B</item></order><order><item>C</item></order></orders>";
     let output = table("parse_xml", vec![text(repeated)]).unwrap();
     assert_eq!(types(&output), ["item VARCHAR[]"]);
     assert_eq!(rows(&output), ["[A, B]", "[C]"]);
     let mut forced = vec![text("<r><o><tag>x</tag></o></r>")];
-    forced.extend((0..5).map(|_| null()));
+    forced.extend((0..5).map(|_| Argument::Null));
     forced.push(list(&["tag"]));
     assert_eq!(rows(&table("parse_xml", forced).unwrap()), ["[x]"]);
 }
@@ -947,7 +968,7 @@ fn read_xml_reads_several_files() {
         file("c.xml", "<r><row><n>3</n></row></r>"),
     ];
     let mut arguments = vec![Argument::Files(files)];
-    arguments.extend((0..7).map(|_| null()));
+    arguments.extend((0..7).map(|_| Argument::Null));
     arguments.push(Argument::Boolean(true));
     let output = table("read_xml", arguments).unwrap();
     assert_eq!(types(&output), ["n INTEGER", "m VARCHAR", "filename VARCHAR"]);
@@ -961,7 +982,7 @@ fn read_xml_reads_several_files() {
     let error = table("read_xml", vec![Argument::Files(files.clone())]).unwrap_err();
     assert!(error.contains("Invalid XML in 'bad.xml'"), "{error}");
     let mut arguments = vec![Argument::Files(files)];
-    arguments.extend((0..6).map(|_| null()));
+    arguments.extend((0..6).map(|_| Argument::Null));
     arguments.push(Argument::Boolean(true));
     assert_eq!(table("read_xml", arguments).unwrap().row_count().unwrap(), 1);
 }
@@ -1002,7 +1023,7 @@ fn read_html_infers_types() {
     );
     let output = table(
         "read_html",
-        vec![source(), text("employee"), null(), Argument::Boolean(true)],
+        vec![source(), text("employee"), Argument::Null, Argument::Boolean(true)],
     )
     .unwrap();
     assert_eq!(types(&output)[0], "id VARCHAR");
@@ -1104,7 +1125,7 @@ fn names_are_checked() {
         let error = scalar_error("to_xml", "42", vec![text(name)]);
         assert!(error.contains("Invalid XML element name"), "{error}");
     }
-    assert_eq!(scalar("xml_wrap_fragment", "x", vec![null()]), "NULL");
+    assert_eq!(scalar("xml_wrap_fragment", "x", vec![Argument::Null]), "NULL");
     assert_eq!(
         scalar("to_xml", "42", vec![text("ns:count")]).replace('\n', ""),
         "<?xml version=\"1.0\" encoding=\"UTF-8\"?><ns:count>42</ns:count>"
@@ -1135,4 +1156,26 @@ fn json_is_converted_up_to_a_depth() {
     assert_eq!(unescaped, "Hei\u{a0}maailma");
     assert_eq!(scalar("html_unescape", "&lt;&gt;&amp;&quot;", vec![]), "<>&\"");
     assert_eq!(scalar("html_escape", "<>&\"", vec![]), "&lt;&gt;&amp;&quot;");
+}
+
+#[test]
+fn arguments_have_the_types_of_their_parameters() {
+    let document = || text("<r><row><n>1</n></row></r>");
+    let error = table(
+        "parse_xml",
+        vec![document(), Argument::Null, Argument::Null, text("true")],
+    )
+    .unwrap_err();
+    assert!(
+        error.contains("argument 4 of parse_xml, all_varchar, is Utf8 and not Boolean"),
+        "{error}"
+    );
+    let error = table("parse_xml_objects", vec![document(), Argument::Integer(1)]).unwrap_err();
+    assert!(error.contains("ignore_errors"), "{error}");
+    let output = table(
+        "parse_xml",
+        vec![document(), Argument::Null, Argument::Null, Argument::Boolean(true)],
+    )
+    .unwrap();
+    assert_eq!(types(&output), ["n VARCHAR"]);
 }

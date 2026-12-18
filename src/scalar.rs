@@ -59,12 +59,12 @@ impl Arguments {
         Ok(Self { sources })
     }
 
-    /// The text of the argument at a position in every row: missing arguments are NULL.
+    /// The text of the argument at a position in every row.
     fn texts<'a>(&'a self, batch: &'a RecordBatch, position: usize) -> Result<Texts<'a>, Error> {
-        let (array, constant) = match self.sources.get(position) {
-            None | Some(Source::Other) => return Ok(Texts::Null),
-            Some(Source::Constant(array)) => (array, true),
-            Some(Source::Column(index)) => {
+        let (array, constant) = match &self.sources[position] {
+            Source::Other => return Ok(Texts::Null),
+            Source::Constant(array) => (array, true),
+            Source::Column(index) => {
                 let array = batch
                     .columns()
                     .get(*index)
@@ -72,91 +72,59 @@ impl Arguments {
                 (array, false)
             }
         };
-        let strings = match array.data_type() {
-            DataType::Null => return Ok(Texts::Null),
-            DataType::Utf8 => Strings::Utf8(array.as_string::<i32>()),
-            DataType::LargeUtf8 => Strings::Large(array.as_string::<i64>()),
-            DataType::Utf8View => Strings::View(array.as_string_view()),
+        Ok(match array.as_string_opt::<i32>() {
+            Some(strings) => Texts::Values { strings, constant },
             // Not a text, e.g. a list of options that the function reads as a constant
-            _ => return Ok(Texts::Null),
-        };
-        Ok(Texts::Values { strings, constant })
+            None => Texts::Null,
+        })
     }
 
-    /// The constant text of the argument at a position; None if it is NULL or missing, an error if it is not constant.
-    pub fn constant(&self, position: usize) -> Result<Option<String>, Error> {
+    /// Whether the argument at a position varies by row.
+    pub fn is_column(&self, position: usize) -> bool {
+        matches!(self.sources.get(position), Some(Source::Column(_)))
+    }
+
+    /// The constant value of the argument at a position; an error if it varies by row.
+    fn constant_array(&self, position: usize) -> Result<&ArrayRef, Error> {
         match self.sources.get(position) {
-            None | Some(Source::Other) => Ok(None),
+            Some(Source::Constant(array)) => Ok(array),
             Some(Source::Column(_)) => Err(Error::new(format!("argument {} must be a constant", position + 1))),
-            Some(Source::Constant(_)) => {
-                let empty = RecordBatch::new_empty(Arc::new(Schema::empty()));
-                Ok(self.texts(&empty, position)?.get(0).map(str::to_owned))
-            }
+            _ => Err(Error::new(format!("argument {} is missing", position + 1))),
         }
     }
 
-    /// The constant list of strings of the argument at a position; empty if it is NULL or missing.
-    pub fn constant_list(&self, position: usize) -> Result<Vec<String>, Error> {
-        let array = match self.sources.get(position) {
-            None | Some(Source::Other) => return Ok(vec![]),
-            Some(Source::Column(_)) => {
-                return Err(Error::new(format!("argument {} must be a constant", position + 1)));
-            }
-            Some(Source::Constant(array)) => array,
-        };
-        if array.is_null(0) {
-            return Ok(vec![]);
-        }
-        let list = match array.data_type() {
-            DataType::List(_) => array.as_list::<i32>(),
-            other => {
-                return Err(Error::new(format!(
-                    "argument {} is {other} instead of a list",
-                    position + 1
-                )));
-            }
-        };
-        let values = list.value(0);
-        let strings = values
+    /// The constant text of the argument at a position; None if it is NULL.
+    pub fn constant(&self, position: usize) -> Result<Option<String>, Error> {
+        let strings = self
+            .constant_array(position)?
             .as_string_opt::<i32>()
-            .ok_or_else(|| Error::new(format!("argument {} is no list of strings", position + 1)))?;
-        Ok(strings.iter().flatten().map(str::to_owned).collect())
+            .ok_or_else(|| Error::new(format!("argument {} is no text", position + 1)))?;
+        Ok(strings.is_valid(0).then(|| strings.value(0).to_owned()))
     }
 
-    /// The constant boolean of the argument at a position; None if it is NULL or missing.
-    pub fn constant_boolean(&self, position: usize) -> Result<Option<bool>, Error> {
-        let array = match self.sources.get(position) {
-            None | Some(Source::Other) => return Ok(None),
-            Some(Source::Column(_)) => {
-                return Err(Error::new(format!("argument {} must be a constant", position + 1)));
-            }
-            Some(Source::Constant(array)) => array,
-        };
-        if array.is_null(0) {
-            return Ok(None);
-        }
-        match array.data_type() {
-            DataType::Boolean => {
-                let booleans = array.as_boolean();
-                Ok(booleans.is_valid(0).then(|| booleans.value(0)))
-            }
-            other => Err(Error::new(format!(
-                "argument {} is {other} instead of a boolean",
-                position + 1
-            ))),
-        }
+    /// The constant list of strings of the argument at a position; empty if it is NULL.
+    pub fn constant_list(&self, position: usize) -> Result<Vec<String>, Error> {
+        strings(self.constant_array(position)?, position)
     }
 }
 
-enum Strings<'a> {
-    Utf8(&'a dbdcx::arrow_array::StringArray),
-    Large(&'a dbdcx::arrow_array::LargeStringArray),
-    View(&'a dbdcx::arrow_array::StringViewArray),
+/// The strings of a constant `varchar[]` argument at a position; empty if it is NULL.
+pub fn strings(array: &ArrayRef, position: usize) -> Result<Vec<String>, Error> {
+    let invalid = || Error::new(format!("argument {} is no list of strings", position + 1));
+    if array.is_null(0) {
+        return Ok(vec![]);
+    }
+    let list = array.as_list_opt::<i32>().ok_or_else(invalid)?.value(0);
+    let strings = list.as_string_opt::<i32>().ok_or_else(invalid)?;
+    Ok(strings.iter().flatten().map(str::to_owned).collect())
 }
 
 enum Texts<'a> {
     Null,
-    Values { strings: Strings<'a>, constant: bool },
+    Values {
+        strings: &'a dbdcx::arrow_array::StringArray,
+        constant: bool,
+    },
 }
 
 impl<'a> Texts<'a> {
@@ -165,11 +133,7 @@ impl<'a> Texts<'a> {
             return None;
         };
         let row = if *constant { 0 } else { row };
-        match strings {
-            Strings::Utf8(array) => array.is_valid(row).then(|| array.value(row)),
-            Strings::Large(array) => array.is_valid(row).then(|| array.value(row)),
-            Strings::View(array) => array.is_valid(row).then(|| array.value(row)),
-        }
+        strings.is_valid(row).then(|| strings.value(row))
     }
 }
 

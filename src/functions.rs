@@ -36,10 +36,10 @@ struct Selector {
 
 impl Selector {
     fn new(arguments: &Arguments, html: bool, namespaces_at: Option<usize>) -> Result<Self, Error> {
-        let constant = match namespaces_at.map(|at| arguments.constant(at)) {
+        let constant = match namespaces_at {
             None => Some(Namespaces::default()),
-            Some(Ok(value)) => Some(namespaces(value.as_deref())?),
-            Some(Err(_)) => None,
+            Some(at) if arguments.is_column(at) => None,
+            Some(at) => Some(namespaces(arguments.constant(at)?.as_deref())?),
         };
         Ok(Self {
             xpaths: XPaths::default(),

@@ -18,7 +18,7 @@ use serde_json::json;
 
 use crate::dom::Document;
 use crate::infer::{self, Column, Columns, Options, Rows, Shape, Source, Type};
-use crate::scalar::{Arguments, list_type};
+use crate::scalar::{list_type, strings};
 use crate::{html, log, xml};
 
 /// The rows of a batch.
@@ -53,29 +53,28 @@ impl Call {
     /// The arguments: `source` (or the text), then for documents `record_element`, `root_element`, `all_varchar`,
     /// `attr_mode`, `attr_prefix`, `force_list`, then `ignore_errors` and for files `filename`.
     fn new(metadata: &Metadata, html: bool, files: bool, documents: bool) -> Result<Self, Error> {
-        let arguments = Arguments::new(metadata)?;
         let input = match files {
             true => Input::Files(metadata.external_sources(0)?),
-            false => Input::Text(arguments.constant(0)?),
+            false => Input::Text(metadata.optional_string_argument(0)?),
         };
         let mut options = Options::default();
         let mut at = 1;
         if documents {
-            options.record_element = arguments.constant(1)?.filter(|value| !value.is_empty());
-            options.root_element = arguments.constant(2)?.filter(|value| !value.is_empty());
-            options.all_varchar = arguments.constant_boolean(3)?.unwrap_or(false);
-            if let Some(mode) = arguments.constant(4)? {
+            options.record_element = metadata.optional_string_argument(1)?.filter(|value| !value.is_empty());
+            options.root_element = metadata.optional_string_argument(2)?.filter(|value| !value.is_empty());
+            options.all_varchar = metadata.optional_boolean_argument(3)?.unwrap_or(false);
+            if let Some(mode) = metadata.optional_string_argument(4)? {
                 options.attr_mode = Options::attr_mode(&mode)?;
             }
-            if let Some(prefix) = arguments.constant(5)? {
+            if let Some(prefix) = metadata.optional_string_argument(5)? {
                 options.attr_prefix = prefix;
             }
-            options.force_list = arguments.constant_list(6)?;
+            options.force_list = strings(&metadata.constant_argument(6)?, 6)?;
             options.check_force_list()?;
             at = 7;
         }
-        let ignore_errors = arguments.constant_boolean(at)?.unwrap_or(false);
-        let filename = match files && arguments.constant_boolean(at + 1)?.unwrap_or(false) {
+        let ignore_errors = metadata.optional_boolean_argument(at)?.unwrap_or(false);
+        let filename = match files && metadata.optional_boolean_argument(at + 1)?.unwrap_or(false) {
             true => Some("filename".to_owned()),
             false => None,
         };
@@ -391,7 +390,7 @@ impl HtmlExtractTables {
 
 impl Function for HtmlExtractTables {
     async fn describe_call(metadata: &Metadata, _: &HostContext) -> Result<Description, Error> {
-        Arguments::new(metadata)?.constant(0)?;
+        metadata.optional_string_argument(0)?;
         Ok(Description {
             progress: Unit::Rows,
             ..Description::from_schema(&Self::schema())?
@@ -409,7 +408,7 @@ impl Function for HtmlExtractTables {
 
 async fn extract_tables(state: &Buffer, worker: &mut Worker) -> Result<Vec<u8>, Error> {
     let metadata = Metadata::parse(state.to_vec())?;
-    let Some(text) = Arguments::new(&metadata)?.constant(0)? else {
+    let Some(text) = metadata.optional_string_argument(0)? else {
         return Ok(Vec::new());
     };
     crate::memory::check(text.len())?;

@@ -33,7 +33,8 @@ with the same fields and keys, e.g. the links of `html_extract_links`: `(unnest(
 | `html_extract_tables(html)` | A row per row of the tables: `table_index`, `row_index`, `columns` (`varchar[]`); headers are row 0 |
 
 The arguments after the first are positional and can be left out or NULL. Upstream names them, e.g.
-`read_xml('feed.xml', record_element := 'item')`; here that is `read_xml(<source>, 'item')`.
+`read_xml('feed.xml', record_element := 'item', ignore_errors := true)`; here that is
+`read_xml(<source>, 'item', NULL, NULL, NULL, NULL, NULL, true)`. Bools are Bool literals, `true`, not `'true'`.
 
 | Argument | |
 | --- | --- |
@@ -201,7 +202,11 @@ test host of the SDK, with rustfmt and clippy. `bazel run @dbdcx//bazel:rustfmt`
 - `webbed_test` runs the functions on `dbdcx-driver`, with the cases and expected results of upstream's tests, and files
   in memory as external sources.
 - `browser_test_chromium`, `browser_test_firefox` and `browser_test_webkit` run the table functions with files as
-  external sources. WebKit needs libraries of the system, see `install-webkit-libraries` in the SDK.
+  external sources, and scalar functions on rows. WebKit needs libraries of the system, see `install-webkit-libraries`
+  in the SDK.
+
+Both test hosts bind the arguments of a call to the parameters of `dbdcx.yaml`, as a database does: a value converts to
+the type of its parameter as SQL converts it, and text where a Bool is declared is an error.
 
 ### How this repository uses the SDK
 
