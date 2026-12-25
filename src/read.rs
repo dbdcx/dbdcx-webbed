@@ -11,7 +11,7 @@ use dbdcx::arrow_array::builder::{Int64Builder, ListBuilder, StringBuilder};
 use dbdcx::arrow_array::{ArrayRef, RecordBatch};
 use dbdcx::arrow_buffer::Buffer;
 use dbdcx::arrow_schema::{DataType, Field, Schema};
-use dbdcx::functions::{Description, Function, HostContext, Metadata, Scheduler, Task, Unit, Worker};
+use dbdcx::functions::{Description, Function, HostContext, Metadata, RunContext, TableWork, Unit, Worker};
 use dbdcx::runtime::external_sources::ExternalSource;
 use dbdcx::runtime::logging::Level;
 use serde_json::json;
@@ -248,16 +248,16 @@ impl<const HTML: bool, const FILES: bool> Function for ReadDocuments<HTML, FILES
         })
     }
 
-    async fn run(metadata: &Metadata, scheduler: &mut Scheduler) -> Result<(), Error> {
+    async fn run(metadata: &Metadata, scheduler: &mut RunContext) -> Result<(), Error> {
         let call = Call::new(metadata, HTML, FILES, true)?;
-        let task = Task::new(read_documents::<HTML, FILES>)
+        let task = TableWork::new(read_documents::<HTML, FILES>)
             .constant_state(metadata.bytes())
             .produces_output();
         let task = match FILES {
             true => task.consumes_morsel_list((0..call.documents() as u32).map(u32::to_le_bytes)),
             false => task,
         };
-        scheduler.schedule_task(task).await?;
+        scheduler.yield_work(task).await?;
         Ok(())
     }
 }
@@ -336,16 +336,16 @@ impl<const HTML: bool, const FILES: bool> Function for ReadObjects<HTML, FILES> 
         })
     }
 
-    async fn run(metadata: &Metadata, scheduler: &mut Scheduler) -> Result<(), Error> {
+    async fn run(metadata: &Metadata, scheduler: &mut RunContext) -> Result<(), Error> {
         let call = Call::new(metadata, HTML, FILES, false)?;
-        let task = Task::new(read_objects::<HTML, FILES>)
+        let task = TableWork::new(read_objects::<HTML, FILES>)
             .constant_state(metadata.bytes())
             .produces_output();
         let task = match FILES {
             true => task.consumes_morsel_list((0..call.documents() as u32).map(u32::to_le_bytes)),
             false => task,
         };
-        scheduler.schedule_task(task).await?;
+        scheduler.yield_work(task).await?;
         Ok(())
     }
 }
@@ -397,11 +397,11 @@ impl Function for HtmlExtractTables {
         })
     }
 
-    async fn run(metadata: &Metadata, scheduler: &mut Scheduler) -> Result<(), Error> {
-        let task = Task::new(extract_tables)
+    async fn run(metadata: &Metadata, scheduler: &mut RunContext) -> Result<(), Error> {
+        let task = TableWork::new(extract_tables)
             .constant_state(metadata.bytes())
             .produces_output();
-        scheduler.schedule_task(task).await?;
+        scheduler.yield_work(task).await?;
         Ok(())
     }
 }
