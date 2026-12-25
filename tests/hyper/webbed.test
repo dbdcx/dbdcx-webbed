@@ -1,0 +1,17 @@
+query tsv NN
+SELECT n, day::text FROM read_xml(ARRAY['${files}/a.xml', '${files}/b.xml']) ORDER BY n
+----
+1	2024-01-15
+2	2023-12-01
+
+query tsv NN
+SELECT (xml_extract_text(doc, '//title'))[2], xml_valid(doc)
+FROM (VALUES ('<books><title>SQL</title><title>XML</title></books>')) AS t(doc)
+----
+XML	true
+
+query N
+SELECT xml_to_json(doc) -> 'person' ->> '@id'
+FROM (VALUES ('<person id="1"/>')) AS t(doc)
+----
+1
