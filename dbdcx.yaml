@@ -22,30 +22,52 @@ functions:
     parameters:
       - name: source
         kind: external_source
+        description: >
+          One or more files. How to write them depends on the database, e.g. s3_location('s3://bucket/feed.xml').
       - name: record_element
         type: varchar
         optional: true
+        description: >
+          The elements that are rows: a name, e.g. item, which matches at any depth, a path from the root element,
+          e.g. rss/channel/item, or another XPath, e.g. //item[@status="active"]. Without it, the children of the root
+          element.
       - name: root_element
         type: varchar
         optional: true
+        description: >
+          The rows are the children of the first element with this name. Without it, those of the root element.
       - name: all_varchar
         type: bool
         optional: true
+        description: Whether every scalar column is Varchar, without inferring types. Without it, false.
       - name: attr_mode
         type: varchar
         optional: true
+        description: >
+          What becomes of the attributes of the records: columns for a column each, prefixed for the same with
+          attr_prefix before the name, or discard. Without it, columns.
       - name: attr_prefix
         type: varchar
         optional: true
+        description: >
+          What is before the names of attributes. In the mode columns, only an attribute with the name of a child
+          element gets it. Without it, @.
       - name: force_list
         type: {name: array, element: varchar}
         optional: true
+        description: >
+          Elements that are always lists, also with one item: names, which match at any depth, or paths from the
+          record, e.g. sections/columns.
       - name: ignore_errors
         type: bool
         optional: true
+        description: >
+          Whether files that are not well-formed or have no records are skipped instead of an error. Without it,
+          false.
       - name: filename
         type: bool
         optional: true
+        description: Whether the last column, filename, has the path of the file. Without it, false.
 
   - name: read_html
     kind: table
@@ -55,30 +77,52 @@ functions:
     parameters:
       - name: source
         kind: external_source
+        description: >
+          One or more files. How to write them depends on the database, e.g. s3_location('s3://bucket/feed.xml').
       - name: record_element
         type: varchar
         optional: true
+        description: >
+          The elements that are rows: a name, e.g. item, which matches at any depth, a path from the root element,
+          e.g. rss/channel/item, or another XPath, e.g. //item[@status="active"]. Without it, the children of the root
+          element.
       - name: root_element
         type: varchar
         optional: true
+        description: >
+          The rows are the children of the first element with this name. Without it, those of the root element.
       - name: all_varchar
         type: bool
         optional: true
+        description: Whether every scalar column is Varchar, without inferring types. Without it, false.
       - name: attr_mode
         type: varchar
         optional: true
+        description: >
+          What becomes of the attributes of the records: columns for a column each, prefixed for the same with
+          attr_prefix before the name, or discard. Without it, columns.
       - name: attr_prefix
         type: varchar
         optional: true
+        description: >
+          What is before the names of attributes. In the mode columns, only an attribute with the name of a child
+          element gets it. Without it, @.
       - name: force_list
         type: {name: array, element: varchar}
         optional: true
+        description: >
+          Elements that are always lists, also with one item: names, which match at any depth, or paths from the
+          record, e.g. sections/columns.
       - name: ignore_errors
         type: bool
         optional: true
+        description: >
+          Whether files that are not well-formed or have no records are skipped instead of an error. Without it,
+          false.
       - name: filename
         type: bool
         optional: true
+        description: Whether the last column, filename, has the path of the file. Without it, false.
 
   - name: parse_xml
     kind: table
@@ -88,27 +132,47 @@ functions:
     parameters:
       - name: xml
         type: varchar
+        description: The XML text.
       - name: record_element
         type: varchar
         optional: true
+        description: >
+          The elements that are rows: a name, e.g. item, which matches at any depth, a path from the root element,
+          e.g. rss/channel/item, or another XPath, e.g. //item[@status="active"]. Without it, the children of the root
+          element.
       - name: root_element
         type: varchar
         optional: true
+        description: >
+          The rows are the children of the first element with this name. Without it, those of the root element.
       - name: all_varchar
         type: bool
         optional: true
+        description: Whether every scalar column is Varchar, without inferring types. Without it, false.
       - name: attr_mode
         type: varchar
         optional: true
+        description: >
+          What becomes of the attributes of the records: columns for a column each, prefixed for the same with
+          attr_prefix before the name, or discard. Without it, columns.
       - name: attr_prefix
         type: varchar
         optional: true
+        description: >
+          What is before the names of attributes. In the mode columns, only an attribute with the name of a child
+          element gets it. Without it, @.
       - name: force_list
         type: {name: array, element: varchar}
         optional: true
+        description: >
+          Elements that are always lists, also with one item: names, which match at any depth, or paths from the
+          record, e.g. sections/columns.
       - name: ignore_errors
         type: bool
         optional: true
+        description: >
+          Whether files that are not well-formed or have no records are skipped instead of an error. Without it,
+          false.
 
   - name: parse_html
     kind: table
@@ -117,27 +181,47 @@ functions:
     parameters:
       - name: html
         type: varchar
+        description: The HTML text.
       - name: record_element
         type: varchar
         optional: true
+        description: >
+          The elements that are rows: a name, e.g. item, which matches at any depth, a path from the root element,
+          e.g. rss/channel/item, or another XPath, e.g. //item[@status="active"]. Without it, the children of the root
+          element.
       - name: root_element
         type: varchar
         optional: true
+        description: >
+          The rows are the children of the first element with this name. Without it, those of the root element.
       - name: all_varchar
         type: bool
         optional: true
+        description: Whether every scalar column is Varchar, without inferring types. Without it, false.
       - name: attr_mode
         type: varchar
         optional: true
+        description: >
+          What becomes of the attributes of the records: columns for a column each, prefixed for the same with
+          attr_prefix before the name, or discard. Without it, columns.
       - name: attr_prefix
         type: varchar
         optional: true
+        description: >
+          What is before the names of attributes. In the mode columns, only an attribute with the name of a child
+          element gets it. Without it, @.
       - name: force_list
         type: {name: array, element: varchar}
         optional: true
+        description: >
+          Elements that are always lists, also with one item: names, which match at any depth, or paths from the
+          record, e.g. sections/columns.
       - name: ignore_errors
         type: bool
         optional: true
+        description: >
+          Whether files that are not well-formed or have no records are skipped instead of an error. Without it,
+          false.
 
   - name: read_xml_objects
     kind: table
@@ -147,12 +231,18 @@ functions:
     parameters:
       - name: source
         kind: external_source
+        description: >
+          One or more files. How to write them depends on the database, e.g. s3_location('s3://bucket/feed.xml').
       - name: ignore_errors
         type: bool
         optional: true
+        description: >
+          Whether files that are not well-formed or have no records are skipped instead of an error. Without it,
+          false.
       - name: filename
         type: bool
         optional: true
+        description: Whether the last column, filename, has the path of the file. Without it, false.
 
   - name: read_html_objects
     kind: table
@@ -161,12 +251,18 @@ functions:
     parameters:
       - name: source
         kind: external_source
+        description: >
+          One or more files. How to write them depends on the database, e.g. s3_location('s3://bucket/feed.xml').
       - name: ignore_errors
         type: bool
         optional: true
+        description: >
+          Whether files that are not well-formed or have no records are skipped instead of an error. Without it,
+          false.
       - name: filename
         type: bool
         optional: true
+        description: Whether the last column, filename, has the path of the file. Without it, false.
 
   - name: parse_xml_objects
     kind: table
@@ -175,9 +271,13 @@ functions:
     parameters:
       - name: xml
         type: varchar
+        description: The XML text.
       - name: ignore_errors
         type: bool
         optional: true
+        description: >
+          Whether files that are not well-formed or have no records are skipped instead of an error. Without it,
+          false.
 
   - name: parse_html_objects
     kind: table
@@ -186,9 +286,13 @@ functions:
     parameters:
       - name: html
         type: varchar
+        description: The HTML text.
       - name: ignore_errors
         type: bool
         optional: true
+        description: >
+          Whether files that are not well-formed or have no records are skipped instead of an error. Without it,
+          false.
 
   - name: html_extract_tables
     kind: table
@@ -198,6 +302,7 @@ functions:
     parameters:
       - name: html
         type: varchar
+        description: The HTML text.
 
   - name: xml_valid
     kind: scalar
@@ -206,6 +311,7 @@ functions:
     parameters:
       - name: xml
         type: varchar
+        description: The XML text.
     returns: bool
 
   - name: xml_well_formed
@@ -215,6 +321,7 @@ functions:
     parameters:
       - name: xml
         type: varchar
+        description: The XML text.
     returns: bool
 
   - name: xml_extract_text
@@ -225,11 +332,16 @@ functions:
     parameters:
       - name: xml
         type: varchar
+        description: The XML text.
       - name: xpath
         type: varchar
+        description: The XPath expression, e.g. //item/title.
       - name: namespaces
         type: varchar
         optional: true
+        description: >
+          How prefixes in the expression are resolved: a JSON object of prefixes and their namespaces, auto for
+          well-known ones, strict for an error if one is unknown, or ignore. Without it, ignore.
     returns: {name: array, element: varchar}
 
   - name: xml_extract_all_text
@@ -239,6 +351,7 @@ functions:
     parameters:
       - name: xml
         type: varchar
+        description: The XML text.
     returns: varchar
 
   - name: xml_extract_elements
@@ -248,11 +361,16 @@ functions:
     parameters:
       - name: xml
         type: varchar
+        description: The XML text.
       - name: xpath
         type: varchar
+        description: The XPath expression, e.g. //item/title.
       - name: namespaces
         type: varchar
         optional: true
+        description: >
+          How prefixes in the expression are resolved: a JSON object of prefixes and their namespaces, auto for
+          well-known ones, strict for an error if one is unknown, or ignore. Without it, ignore.
     returns: {name: array, element: varchar}
 
   - name: xml_extract_elements_string
@@ -262,11 +380,16 @@ functions:
     parameters:
       - name: xml
         type: varchar
+        description: The XML text.
       - name: xpath
         type: varchar
+        description: The XPath expression, e.g. //item/title.
       - name: namespaces
         type: varchar
         optional: true
+        description: >
+          How prefixes in the expression are resolved: a JSON object of prefixes and their namespaces, auto for
+          well-known ones, strict for an error if one is unknown, or ignore. Without it, ignore.
     returns: varchar
 
   - name: xml_extract_attributes
@@ -277,11 +400,16 @@ functions:
     parameters:
       - name: xml
         type: varchar
+        description: The XML text.
       - name: xpath
         type: varchar
+        description: The XPath expression, e.g. //item/title.
       - name: namespaces
         type: varchar
         optional: true
+        description: >
+          How prefixes in the expression are resolved: a JSON object of prefixes and their namespaces, auto for
+          well-known ones, strict for an error if one is unknown, or ignore. Without it, ignore.
     returns: json
 
   - name: xml_extract_text_each
@@ -292,10 +420,13 @@ functions:
     parameters:
       - name: xml
         type: varchar
+        description: The XML text.
       - name: context_xpath
         type: varchar
+        description: The XPath expression of the nodes, each an item of the result.
       - name: relative_xpath
         type: varchar
+        description: The XPath expression from each of the nodes, e.g. title.
     returns: {name: array, element: varchar}
 
   - name: xml_extract_comments
@@ -305,6 +436,7 @@ functions:
     parameters:
       - name: xml
         type: varchar
+        description: The XML text.
     returns: json
 
   - name: xml_extract_cdata
@@ -314,6 +446,7 @@ functions:
     parameters:
       - name: xml
         type: varchar
+        description: The XML text.
     returns: json
 
   - name: xml_wrap_fragment
@@ -323,8 +456,10 @@ functions:
     parameters:
       - name: fragment
         type: varchar
+        description: The XML, one or more elements or text.
       - name: root_tag
         type: varchar
+        description: The name of the element around it.
     returns: varchar
 
   - name: xml_pretty_print
@@ -334,6 +469,7 @@ functions:
     parameters:
       - name: xml
         type: varchar
+        description: The XML text.
     returns: varchar
 
   - name: xml_minify
@@ -343,6 +479,7 @@ functions:
     parameters:
       - name: xml
         type: varchar
+        description: The XML text.
     returns: varchar
 
   - name: xml_stats
@@ -353,6 +490,7 @@ functions:
     parameters:
       - name: xml
         type: varchar
+        description: The XML text.
     returns: json
 
   - name: xml_namespaces
@@ -362,6 +500,7 @@ functions:
     parameters:
       - name: xml
         type: varchar
+        description: The XML text.
     returns: json
 
   - name: xml_common_namespaces
@@ -378,6 +517,7 @@ functions:
     parameters:
       - name: prefix
         type: varchar
+        description: The prefix, e.g. gml.
     returns: varchar
 
   - name: xml_to_json
@@ -388,24 +528,34 @@ functions:
     parameters:
       - name: xml
         type: varchar
+        description: The XML text.
       - name: force_list
         type: {name: array, element: varchar}
         optional: true
+        description: The names of elements that are always arrays, also with one item.
       - name: attr_prefix
         type: varchar
         optional: true
+        description: What is before the names of attributes. Without it, @.
       - name: text_key
         type: varchar
         optional: true
+        description: "The key of the text of an element. Without it, #text."
       - name: namespaces
         type: varchar
         optional: true
+        description: >
+          The names of elements with a namespace: strip for the local name, expand for uri:name or keep for
+          prefix:name. Without it, strip.
       - name: xmlns_key
         type: varchar
         optional: true
+        description: >
+          The key of an object with the namespaces that the root element declares. Without it, there is none.
       - name: empty_elements
         type: varchar
         optional: true
+        description: "What an empty element is: object, null or string. Without it, object."
     returns: json
 
   - name: json_to_xml
@@ -415,6 +565,7 @@ functions:
     parameters:
       - name: json
         type: json
+        description: The JSON.
     returns: varchar
 
   - name: to_xml
@@ -424,9 +575,11 @@ functions:
     parameters:
       - name: value
         type: varchar
+        description: The text. XML stays as it is.
       - name: node_name
         type: varchar
         optional: true
+        description: The name of the element around the text. Without it, xml.
     returns: varchar
 
   - name: xml
@@ -436,6 +589,7 @@ functions:
     parameters:
       - name: value
         type: varchar
+        description: The text. XML stays as it is.
     returns: varchar
 
   - name: parse_html
@@ -445,6 +599,7 @@ functions:
     parameters:
       - name: html
         type: varchar
+        description: The HTML text.
     returns: varchar
 
   - name: html_extract_text
@@ -455,9 +610,11 @@ functions:
     parameters:
       - name: html
         type: varchar
+        description: The HTML text.
       - name: xpath
         type: varchar
         optional: true
+        description: The XPath expression, e.g. //h1. Without it, all text of the document as one item.
     returns: {name: array, element: varchar}
 
   - name: html_extract_links
@@ -467,6 +624,7 @@ functions:
     parameters:
       - name: html
         type: varchar
+        description: The HTML text.
     returns: json
 
   - name: html_extract_images
@@ -476,6 +634,7 @@ functions:
     parameters:
       - name: html
         type: varchar
+        description: The HTML text.
     returns: json
 
   - name: html_extract_table_rows
@@ -486,6 +645,7 @@ functions:
     parameters:
       - name: html
         type: varchar
+        description: The HTML text.
     returns: json
 
   - name: html_extract_tables_json
@@ -495,6 +655,7 @@ functions:
     parameters:
       - name: html
         type: varchar
+        description: The HTML text.
     returns: json
 
   - name: html_escape
@@ -504,6 +665,7 @@ functions:
     parameters:
       - name: text
         type: varchar
+        description: The text to escape.
     returns: varchar
 
   - name: html_unescape
@@ -513,6 +675,7 @@ functions:
     parameters:
       - name: text
         type: varchar
+        description: The text with character references, e.g. &eacute;.
     returns: varchar
 
 examples:
