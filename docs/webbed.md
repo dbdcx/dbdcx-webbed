@@ -101,7 +101,7 @@ whose document is invalid. NULL arguments give NULL.
 | `xml_common_namespaces()` | JSON: well-known prefixes and their namespaces |
 | `xml_lookup_namespace(prefix)` | Varchar: the namespace of a well-known prefix, or NULL |
 | `xml_to_json(xml, force_list, attr_prefix, text_key, namespaces, xmlns_key, empty_elements)` | JSON, as upstream: attributes `@name`, text `#text`, children by name, sorted, an array where a name repeats; `{}` for a text that is not XML |
-| `json_to_xml(json)` | Varchar: an XML document, keys sorted; arrays are `<name_list>` with an item `<name>` each |
+| `json_to_xml(json)` | Varchar: an XML document, keys sorted; text that is not of type `json` needs a cast, `text::json`; arrays are `<name_list>` with an item `<name>` each |
 | `to_xml(value, node_name)`, `xml(value)` | Varchar: XML as it is, other text in an element, `xml` by default |
 | `parse_html(html)` | Varchar: the document that a browser builds, without whitespace between elements |
 | `html_extract_text(html, xpath)` | `varchar[]`: like `xml_extract_text`; without an expression all text, as one item |

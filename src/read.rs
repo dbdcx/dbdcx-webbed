@@ -248,7 +248,7 @@ impl<const HTML: bool, const FILES: bool> Function for ReadDocuments<HTML, FILES
         })
     }
 
-    async fn run(metadata: &Metadata, scheduler: &mut RunContext) -> Result<(), Error> {
+    async fn run(metadata: &Metadata, cx: &mut RunContext) -> Result<(), Error> {
         let call = Call::new(metadata, HTML, FILES, true)?;
         let task = Work::new(read_documents::<HTML, FILES>)
             .constant_state(metadata.bytes())
@@ -257,7 +257,7 @@ impl<const HTML: bool, const FILES: bool> Function for ReadDocuments<HTML, FILES
             true => task.consumes_morsel_list((0..call.documents() as u32).map(u32::to_le_bytes)),
             false => task,
         };
-        scheduler.yield_work(task).await?;
+        cx.yield_work(task).await?;
         Ok(())
     }
 }
@@ -336,7 +336,7 @@ impl<const HTML: bool, const FILES: bool> Function for ReadObjects<HTML, FILES> 
         })
     }
 
-    async fn run(metadata: &Metadata, scheduler: &mut RunContext) -> Result<(), Error> {
+    async fn run(metadata: &Metadata, cx: &mut RunContext) -> Result<(), Error> {
         let call = Call::new(metadata, HTML, FILES, false)?;
         let task = Work::new(read_objects::<HTML, FILES>)
             .constant_state(metadata.bytes())
@@ -345,7 +345,7 @@ impl<const HTML: bool, const FILES: bool> Function for ReadObjects<HTML, FILES> 
             true => task.consumes_morsel_list((0..call.documents() as u32).map(u32::to_le_bytes)),
             false => task,
         };
-        scheduler.yield_work(task).await?;
+        cx.yield_work(task).await?;
         Ok(())
     }
 }
@@ -397,11 +397,11 @@ impl Function for HtmlExtractTables {
         })
     }
 
-    async fn run(metadata: &Metadata, scheduler: &mut RunContext) -> Result<(), Error> {
+    async fn run(metadata: &Metadata, cx: &mut RunContext) -> Result<(), Error> {
         let task = Work::new(extract_tables)
             .constant_state(metadata.bytes())
             .produces_output();
-        scheduler.yield_work(task).await?;
+        cx.yield_work(task).await?;
         Ok(())
     }
 }

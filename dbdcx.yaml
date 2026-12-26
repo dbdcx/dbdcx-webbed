@@ -414,7 +414,7 @@ functions:
       JSON as an XML document.
     parameters:
       - name: json
-        type: varchar
+        type: json
     returns: varchar
 
   - name: to_xml
