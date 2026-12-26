@@ -103,7 +103,7 @@ whose document is invalid. NULL arguments give NULL.
 | `xml_to_json(xml, force_list, attr_prefix, text_key, namespaces, xmlns_key, empty_elements)` | JSON, as upstream: attributes `@name`, text `#text`, children by name, sorted, an array where a name repeats; `{}` for a text that is not XML |
 | `json_to_xml(json)` | Varchar: an XML document, keys sorted; text that is not of type `json` needs a cast, `text::json`; arrays are `<name_list>` with an item `<name>` each |
 | `to_xml(value, node_name)`, `xml(value)` | Varchar: XML as it is, other text in an element, `xml` by default |
-| `parse_html(html)` | Varchar: the document that a browser builds, without whitespace between elements |
+| `html_normalize(html)` | Varchar: the document that a browser builds, without whitespace between elements; upstream names it `parse_html`, like the table function, which Hyper cannot tell apart |
 | `html_extract_text(html, xpath)` | `varchar[]`: like `xml_extract_text`; without an expression all text, as one item |
 | `html_extract_links(html)` | JSON: an object per `a` with an `href`: `text`, `href`, `title`, `line_number` |
 | `html_extract_images(html)` | JSON: an object per `img`: `alt`, `src`, `title`, `width`, `height`, `line_number` |

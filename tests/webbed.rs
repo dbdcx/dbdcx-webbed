@@ -794,7 +794,7 @@ fn html_is_escaped_and_unescaped() {
     let html = "<a href=\"x\">Tom & Jerry</a>";
     assert_eq!(unescape(&escape(html)), html);
     assert_eq!(
-        scalar("parse_html", "<p>Hello</p>", vec![]),
+        scalar("html_normalize", "<p>Hello</p>", vec![]),
         "<html><head></head><body><p>Hello</p></body></html>"
     );
 }

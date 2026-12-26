@@ -671,10 +671,10 @@ impl Scalar for ToXml {
     }
 }
 
-/// `parse_html(html)`: the document as a browser builds it, without whitespace between elements.
-pub struct ParseHtml;
+/// `html_normalize(html)`: the document as a browser builds it, without whitespace between elements.
+pub struct HtmlNormalize;
 
-impl Scalar for ParseHtml {
+impl Scalar for HtmlNormalize {
     const KIND: Kind = Kind::Varchar;
 
     fn new(_: &Arguments) -> Result<Self, Error> {

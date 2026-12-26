@@ -15,3 +15,25 @@ SELECT xml_to_json(doc) -> 'person' ->> '@id'
 FROM (VALUES ('<person id="1"/>')) AS t(doc)
 ----
 1
+
+query N
+SELECT xml_to_json('<person id="1"><name>Ann</name></person>')
+----
+{"person":{"@id":"1","name":{"#text":"Ann"}}}
+
+query N
+SELECT html_normalize('<p>Hello</p>')
+----
+<html><head></head><body><p>Hello</p></body></html>
+
+query N
+SELECT * FROM parse_html('<ul><li>a</li><li>b</li></ul>', 'li')
+----
+a
+b
+
+# Without a record element, the rows are the children of the root: head and body
+query N
+SELECT count(*) FROM parse_html('<ul><li>a</li><li>b</li></ul>')
+----
+2

@@ -60,7 +60,7 @@ dbdcx::export! {
     scalar "json_to_xml" => Evaluator<JsonToXml>,
     scalar "to_xml" => Evaluator<ToXml>,
     scalar "xml" => Evaluator<ToXml>,
-    scalar "parse_html" => Evaluator<ParseHtml>,
+    scalar "html_normalize" => Evaluator<HtmlNormalize>,
     scalar "html_extract_text" => Evaluator<HtmlExtractText>,
     scalar "html_extract_links" => Evaluator<HtmlExtractLinks>,
     scalar "html_extract_images" => Evaluator<HtmlExtractImages>,
