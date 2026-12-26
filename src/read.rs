@@ -299,7 +299,7 @@ async fn read_documents<const HTML: bool, const FILES: bool>(
             rows.add(document, *record, &file.name);
             if rows.len() == BATCH_ROWS || at + 1 == records.len() {
                 let batch = rows.finish()?;
-                worker.emit_rows(&batch).await?;
+                worker.yield_rows(&batch).await?;
                 worker.progress(batch.num_rows() as u64);
             }
         }
@@ -369,7 +369,7 @@ async fn read_objects<const HTML: bool, const FILES: bool>(
             columns.push(Arc::new(dbdcx::arrow_array::StringArray::from(vec![file.name])));
         }
         let batch = RecordBatch::try_new(schema.clone(), columns).map_err(|e| Error::new(e.to_string()))?;
-        worker.emit_rows(&batch).await?;
+        worker.yield_rows(&batch).await?;
         worker.progress(1);
     }
     Ok(Vec::new())
@@ -437,7 +437,7 @@ async fn extract_tables(state: &Buffer, worker: &mut Worker) -> Result<Vec<u8>, 
         RecordBatch::try_new(Arc::new(HtmlExtractTables::schema()), columns).map_err(|e| Error::new(e.to_string()))?;
     if batch.num_rows() > 0 {
         worker.progress(batch.num_rows() as u64);
-        worker.emit_rows(&batch).await?;
+        worker.yield_rows(&batch).await?;
     }
     Ok(Vec::new())
 }
