@@ -5,7 +5,7 @@ description: >
   functions read documents from files or texts into rows, with columns and types inferred from their elements. Scalar
   functions check, extract, convert and escape XML and HTML. Files are external sources: the database reads them with
   its own credentials.
-version: 0.0.3
+version: 0.0.4
 logo:
   light_theme: logo/light.svg
   dark_theme: logo/dark.svg
